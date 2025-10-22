@@ -7,10 +7,11 @@ import "../style/login.css";
 import { Header } from "./Header";
 
 export const ProductList: React.FC = () => {
-  const { products, addProduct, updateProduct, deleteProduct } = useProduct();
+  const { products, loading, error, addProduct, updateProduct, deleteProduct } = useProduct();
   const [editId, setEditId] = useState<number | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [submitLoading, setSubmitLoading] = useState(false);
 
   const [formData, setFormData] = useState<Omit<Product, "id">>({
     name: "",
@@ -33,21 +34,31 @@ export const ProductList: React.FC = () => {
     }
   }, [editId, products]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
     if (!formData.name || !formData.categorie || !formData.prix) {
       alert("Tous les champs sont obligatoires");
       return;
     }
 
-    if (editId !== null) {
-      updateProduct(editId, formData);
-    } else {
-      addProduct(formData);
-    }
+    try {
+      setSubmitLoading(true);
+      if (editId !== null) {
+        await updateProduct(editId, formData);
+        alert("Produit modifié avec succès!");
+      } else {
+        await addProduct(formData);
+        alert("Produit ajouté avec succès!");
+      }
 
-    setFormData({ name: "", categorie: "", prix: 0.0 });
-    setEditId(null);
+      setFormData({ name: "", categorie: "", prix: 0.0 });
+      setEditId(null);
+    } catch (err) {
+      alert("Une erreur s'est produite. Veuillez réessayer.");
+    } finally {
+      setSubmitLoading(false);
+    }
   };
 
   const handleDeleteClick = (product: Product) => {
@@ -55,11 +66,16 @@ export const ProductList: React.FC = () => {
     setDeleteModalOpen(true);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (productToDelete) {
-      deleteProduct(productToDelete.id);
-      setDeleteModalOpen(false);
-      setProductToDelete(null);
+      try {
+        await deleteProduct(productToDelete.id);
+        alert("Produit supprimé avec succès!");
+        setDeleteModalOpen(false);
+        setProductToDelete(null);
+      } catch (err) {
+        alert("Erreur lors de la suppression du produit.");
+      }
     }
   };
 
@@ -71,6 +87,21 @@ export const ProductList: React.FC = () => {
   return (
     <>
       <Header userName="Jean Dupont" />
+      
+      {/* Affichage des erreurs */}
+      {error && (
+        <div style={{
+          padding: "1rem",
+          background: "#fee2e2",
+          color: "#991b1b",
+          borderRadius: "8px",
+          margin: "1rem",
+          border: "1px solid #fecaca"
+        }}>
+          ⚠️ {error}
+        </div>
+      )}
+
       <section className="product-layout">
         <form className="product-form" onSubmit={handleSubmit}>
           <div className="header">
@@ -90,6 +121,7 @@ export const ProductList: React.FC = () => {
                 setFormData({ ...formData, name: e.target.value })
               }
               placeholder="Ex : Ordinateur"
+              disabled={submitLoading}
             />
           </div>
 
@@ -103,6 +135,7 @@ export const ProductList: React.FC = () => {
                 setFormData({ ...formData, categorie: e.target.value })
               }
               placeholder="Ex : Électronique"
+              disabled={submitLoading}
             />
           </div>
 
@@ -116,14 +149,16 @@ export const ProductList: React.FC = () => {
                 setFormData({ ...formData, prix: parseFloat(e.target.value) || 0 })
               }
               placeholder="Ex : 299.99"
+              disabled={submitLoading}
             />
           </div>
 
           <div className="form-buttons">
             <Button
-              label={editId !== null ? "Modifier" : "Ajouter"}
+              label={submitLoading ? "Chargement..." : (editId !== null ? "Modifier" : "Ajouter")}
               type="submit"
               variant="primary"
+              disabled={submitLoading}
             />
             {editId !== null && (
               <Button
@@ -131,6 +166,7 @@ export const ProductList: React.FC = () => {
                 type="button"
                 variant="secondary"
                 onClick={() => setEditId(null)}
+                disabled={submitLoading}
               />
             )}
           </div>
@@ -138,47 +174,57 @@ export const ProductList: React.FC = () => {
 
         <div className="product-table-container">
           <h2>Liste des produits</h2>
-          <table className="table-bordered table-stripped">
-            <thead>
-              <tr>
-                <th>Nom</th>
-                <th>Catégorie</th>
-                <th>Prix</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.length === 0 ? (
+          
+          {loading && products.length === 0 ? (
+            <div style={{ textAlign: "center", padding: "3rem", color: "#64748b" }}>
+              <div style={{ fontSize: "24px", marginBottom: "0.5rem" }}>⏳</div>
+              Chargement des produits...
+            </div>
+          ) : (
+            <table className="table-bordered table-stripped">
+              <thead>
                 <tr>
-                  <td colSpan={4} style={{ textAlign: "center", padding: "2rem", color: "#64748b" }}>
-                    Aucun produit pour le moment
-                  </td>
+                  <th>Nom</th>
+                  <th>Catégorie</th>
+                  <th>Prix</th>
+                  <th>Actions</th>
                 </tr>
-              ) : (
-                products.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.name}</td>
-                    <td>{p.categorie}</td>
-                    <td>{p.prix} FCFA</td>
-                    <td>
-                      <Button
-                        label="Modifier"
-                        variant="info"
-                        type="button"
-                        onClick={() => setEditId(p.id)}
-                      />
-                      <Button
-                        label="Supprimer"
-                        variant="danger"
-                        type="button"
-                        onClick={() => handleDeleteClick(p)}
-                      />
+              </thead>
+              <tbody>
+                {products.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} style={{ textAlign: "center", padding: "2rem", color: "#64748b" }}>
+                      Aucun produit pour le moment
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  products.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.name}</td>
+                      <td>{p.categorie}</td>
+                      <td>{p.prix} FCFA</td>
+                      <td>
+                        <Button
+                          label="Modifier"
+                          variant="info"
+                          type="button"
+                          onClick={() => setEditId(p.id)}
+                          disabled={loading}
+                        />
+                        <Button
+                          label="Supprimer"
+                          variant="danger"
+                          type="button"
+                          onClick={() => handleDeleteClick(p)}
+                          disabled={loading}
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
         </div>
       </section>
 
