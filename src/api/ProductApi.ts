@@ -1,7 +1,7 @@
 import axios from "./axios"; 
 
 export interface ProductDTO {
-  id?: number;             
+  product_id?: number;             
   name: string;
   categorie: string;
   prix: number;
@@ -17,17 +17,17 @@ export const getAllProducts = async (): Promise<ProductDTO[]> => {
   return response.data;
 };
 
-export const getProductById = async (id: number): Promise<ProductDTO> => {
-  const response = await axios.get(`/${id}`);
+export const getProductById = async (product_id: number): Promise<ProductDTO> => {
+  const response = await axios.get(`/${product_id}`);
   return response.data;
 };
 
-export const updateProduct = async (id: number, product: ProductDTO): Promise<ProductDTO> => {
-  const response = await axios.put(`/update/${id}`, product);
+export const updateProduct = async (product_id: number, product: ProductDTO): Promise<ProductDTO> => {
+  const response = await axios.put(`/update/${product_id}`, product);
   return response.data;
 };
 
-export const deleteProduct = async (id: number): Promise<boolean> => {
-  const response = await axios.delete(`/delete/${id}`);
+export const deleteProduct = async (product_id: number): Promise<boolean> => {
+  const response = await axios.delete(`/delete/${product_id}`);
   return response.data;
 };

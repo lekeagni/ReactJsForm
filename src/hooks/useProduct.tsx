@@ -7,15 +7,16 @@ import {
 } from "../api/ProductApi";
 
 import type { ProductDTO } from "../api/ProductApi";
+import { toast } from "react-toastify";
 
 // Utilisation directe du type DTO comme Product
 export type Product = ProductDTO;
 
 type UseProductReturn = {
   products: Product[];
-  addProduct: (product: Omit<Product, "id">) => Promise<void>;
-  updateProduct: (id: number, product: Omit<Product, "id">) => Promise<void>;
-  deleteProduct: (id: number) => Promise<void>;
+  addProduct: (product: Omit<Product, "product_id">) => Promise<void>;
+  updateProduct: (product_id: number, product: Omit<Product, "product_id">) => Promise<void>;
+  deleteProduct: (product_id: number) => Promise<void>;
 };
 
 export const useProduct = (): UseProductReturn => {
@@ -30,39 +31,48 @@ export const useProduct = (): UseProductReturn => {
     try {
       const data = await getAllProducts();
       setProducts(data);
-    } catch (error) {
-      console.error("Erreur lors du chargement des produits :", error);
+    } catch (error: any) {
+      const message = error.response?.data?.message || "Erreur inconnue";
+      toast.error(message);
+      console.error("Erreur lors de l'ajout du produit :", message);
     }
   };
 
-  const addProduct = async (product: Omit<Product, "id">) => {
+  const addProduct = async (product: Omit<Product, "product_id">) => {
     try {
       const newProduct = await createProduct(product);
       setProducts((prev) => [...prev, newProduct]);
-    } catch (error) {
-      console.error("Erreur lors de l'ajout du produit :", error);
+
+    } catch (error: any) {
+      const message = error.response?.data?.message;
+      toast.error(message);
+      console.error("Erreur lors de l'ajout du produit :", message);
     }
   };
 
-  const updateProduct = async (id: number, product: Omit<Product, "id">) => {
+  const updateProduct = async (product_id: number, product: Omit<Product, "product_id">) => {
     try {
-      const updatedProduct = await updateProductApi(id, product);
+      const updatedProduct = await updateProductApi(product_id, product);
       setProducts((prev) =>
-        prev.map((p) => (p.id === id ? updatedProduct : p))
+        prev.map((p) => (p.product_id === product_id ? updatedProduct : p))
       );
-    } catch (error) {
-      console.error("Erreur lors de la mise à jour du produit :", error);
+    } catch (error: any) {
+      const message = error.response?.data?.message || "Erreur inconnue";
+      toast.error(message);
+      console.error("Erreur lors de la mis a jour du produit :", message);
     }
   };
 
-  const deleteProduct = async (id: number) => {
+  const deleteProduct = async (product_id: number) => {
     try {
-      const success = await deleteProductApi(id);
+      const success = await deleteProductApi(product_id);
       if (success) {
-        setProducts((prev) => prev.filter((p) => p.id !== id));
+        setProducts((prev) => prev.filter((p) => p.product_id !== product_id));
       }
-    } catch (error) {
-      console.error("Erreur lors de la suppression du produit :", error);
+    } catch (error: any) {
+      const message = error.response?.data?.message || "Erreur inconnue";
+      toast.error(message);
+      console.error("Erreur lors de la suppression du produit :", message);
     }
   };
 
